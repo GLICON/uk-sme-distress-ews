@@ -1,0 +1,28 @@
+# ---- Secrets: NEVER commit these ----
+.env
+*.pem
+*.key
+.databrickscfg
+
+# ---- Data lives in Azure Data Lake, not in Git ----
+data/
+spark-warehouse/
+metastore_db/
+derby.log
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+uksme/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
