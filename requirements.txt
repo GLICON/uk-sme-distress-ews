@@ -1,0 +1,19 @@
+# On Databricks this file is not used. Databricks Runtime 17.3 LTS already includes
+# Spark, pandas, numpy, pyarrow, PyYAML and requests. It does not include lxml, so
+# notebook 02 installs it with %pip.
+
+# Data
+pandas>=2.2
+numpy>=1.26
+pyarrow>=15
+pyyaml>=6
+lxml>=5.0               # reads the iXBRL accounts files (sme/ixbrl.py)
+requests>=2.31          # calls the Gazette and Companies House APIs
+
+# Spark: only for running the SQL notebooks in local tests (needs Java 17 or newer)
+pyspark>=4.0,<5         # Spark 4, the same major version as Databricks Runtime 17.3 LTS
+
+# Code quality
+pytest>=8
+ruff>=0.4
+pre-commit>=3.7
