@@ -1,0 +1,76 @@
+# Taxonomy map: "different labels, same thing".
+#
+# UK accounts are tagged with different XBRL taxonomies depending on the year
+# and accounting standard (old UK GAAP "uk-gaap", FRS 102 "frs-core"/"uk-core",
+# "core" ...). The same number can therefore have different tag names, e.g.
+# shareholders' funds is "ShareholderFunds" in old filings and "Equity" in newer ones.
+#
+# Each canonical field below lists the tag names (prefix removed) that mean
+# the same thing, in priority order. The parser takes the FIRST one it finds.
+#
+# Tip: run `python -m src.spark.concept_inventory` on a month of data to see
+# the most common tag names in YOUR files and add any that are missing.
+
+turnover:
+  - TurnoverRevenue
+  - Turnover
+  - Revenue
+  - TurnoverGrossOperatingRevenue
+
+gross_profit:
+  - GrossProfitLoss
+  - GrossProfit
+
+operating_profit:
+  - OperatingProfitLoss
+  - OperatingProfit
+
+profit_loss:
+  - ProfitLoss
+  - ProfitLossForPeriod
+  - ProfitLossOnOrdinaryActivitiesAfterTax
+  - ProfitLossForTheFinancialYear
+
+fixed_assets:
+  - FixedAssets
+  - NonCurrentAssets
+  - PropertyPlantEquipment
+  - TangibleFixedAssets
+
+current_assets:
+  - CurrentAssets
+
+cash:
+  - CashBankOnHand
+  - CashBankInHand
+  - CashCashEquivalents
+  - CashAtBankAndInHand
+
+debtors:
+  - Debtors
+  - TradeDebtorsTradeReceivables
+
+creditors_within_one_year:
+  - CreditorsDueWithinOneYear
+  - AmountsFallingDueWithinOneYear
+
+creditors_after_one_year:
+  - CreditorsDueAfterOneYear
+  - AmountsFallingDueAfterMoreThanOneYear
+
+net_current_assets:
+  - NetCurrentAssetsLiabilities
+
+total_assets_less_current_liabilities:
+  - TotalAssetsLessCurrentLiabilities
+
+net_assets:
+  - NetAssetsLiabilities
+  - NetAssetsLiabilitiesIncludingPensionAssetLiability
+  - Equity
+  - ShareholderFunds
+
+employees:
+  - AverageNumberEmployeesDuringPeriod
+  - EmployeesTotal
+  - AverageNumberOfEmployees
