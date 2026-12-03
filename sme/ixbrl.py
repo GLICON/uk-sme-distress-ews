@@ -48,11 +48,13 @@ FILE_NAME = re.compile(r"_([A-Z0-9]{8})_(\d{8})\.", re.IGNORECASE)
 def to_number(text: str, scale: str = "0", sign: str = "") -> float | None:
     """Turn the text inside a tag into a number: '1,234' -> 1234.0"""
     text = text.strip()
-    negative = text.startswith("(")   # (1,234) is accountant-speak for -1,234
+    if text in ("-", "–", "—"):          # a dash means zero
+        return 0.0
+    negative = sign == "-" or text.startswith("(")   # (1,234) is accountant-speak for -1,234
     digits = re.sub(r"[^\d.]", "", text)             # keep only digits and the decimal point
     if digits == "" or digits.count(".") > 1:
         return None                                  # not a number we can read
-    value = float(digits)
+    value = float(digits) * 10 ** int(scale or 0)
     return -value if negative else value
 
 
