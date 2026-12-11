@@ -6,7 +6,8 @@ gets, say, a winding-up order has failed.
 
 Source: The Gazette's public insolvency feed (JSON, no key needed)
     https://www.thegazette.co.uk/insolvency/notice/data.json
-filtered to corporate insolvency (category G205010000) and our failure notice codes.
+filtered to corporate insolvency (category G205010000). The feed ignores notice-type
+filters, so we keep only our failure notice codes by checking each notice's own code.
 
 Privacy by design:
   * Personal insolvency (bankruptcy, IVAs) is never requested.
@@ -47,23 +48,28 @@ def find_company_number(entry: dict) -> str | None:
     return loose.group(1).upper() if loose else None
 
 
-def slim_record(entry: dict, notice_code: str) -> dict:
+def slim_record(entry: dict) -> dict:
     """Keep ONLY the safe fields we need; everything else (incl. people's names) is dropped."""
     return {
         # id is a URL like https://www.thegazette.co.uk/notice/4871126 -> "4871126"
         "notice_id": str(entry.get("id", "")).rstrip("/").rsplit("/", 1)[-1],
-        "notice_code": notice_code,
+        "notice_code": str(entry.get("f:notice-code", "")),
         "publish_date": str(entry.get("published") or entry.get("updated") or "")[:10],
         "company_number": find_company_number(entry),
         "company_name": (entry.get("title") or "").strip(),
     }
 
 
-def fetch_page(session: requests.Session, notice_code: str, start: date, end: date, page: int) -> list[dict]:
-    """One API call: one notice type, one date range, one page. Returns the raw notices."""
+def failure_records(entries: list[dict]) -> list[dict]:
+
+    """Keep only failure notices, judged by each notice's own code, and slim them down."""
+    return [slim_record(e) for e in entries if str(e.get("f:notice-code")) in FAILURE_NOTICE_CODES]
+
+
+def fetch_page(session: requests.Session, start: date, end: date, page: int) -> list[dict]:
+    """One API call: all corporate insolvency notices in a date range, one page. Returns the raw notices."""
     params = {
         "categorycode": CORPORATE_INSOLVENCY,
-        "noticetype": notice_code,
         "start-publish-date": start.isoformat(),
         "end-publish-date": end.isoformat(),
         "results-page-size": PAGE_SIZE,
@@ -77,18 +83,17 @@ def fetch_page(session: requests.Session, notice_code: str, start: date, end: da
 
 def fetch_notices(start: date, end: date, pause_seconds: float = 1.0) -> Iterator[dict]:
     """
-    Yield slim notice records for every failure notice code between two dates.
+    Yield slim records for the failure notices published between two dates.
     Pages through the results and pauses between calls to be polite to a public service.
     """
+
     session = requests.Session()
-    session.headers["User-Agent"] = "uk-sme-distress-ews (github.com/YOUR-USERNAME/uk-sme-distress-ews)"
-    for code in FAILURE_NOTICE_CODES:
-        page = 1
-        while True:
-            entries = fetch_page(session, code, start, end, page)
-            for entry in entries:
-                yield slim_record(entry, code)
-            time.sleep(pause_seconds)
-            if len(entries) < PAGE_SIZE:   # a short page means it was the last one
-                break
-            page += 1
+    session.headers["User-Agent"] = "uk-sme-distress-ews (github.com/GLICON/uk-sme-distress-ews)"
+    page = 1
+    while True:
+        entries = fetch_page(session, start, end, page)
+        yield from failure_records(entries)
+        time.sleep(pause_seconds)
+        if len(entries) < PAGE_SIZE:   # a short page means it was the last one
+            break
+        page += 1
