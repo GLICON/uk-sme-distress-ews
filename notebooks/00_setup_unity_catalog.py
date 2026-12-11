@@ -50,4 +50,3 @@ if adf_application_id:
 display(spark.sql("SHOW SCHEMAS IN sme"))
 
 # COMMAND ----------
-
