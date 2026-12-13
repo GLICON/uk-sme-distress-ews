@@ -52,6 +52,18 @@ accounts = accounts.withColumn("rn", F.row_number().over(w)).where("rn = 1").dro
 
 target = TABLES["financials"]
 
-accounts.write.mode("append").saveAsTable(target)
+if not spark.catalog.tableExists(target):
+    accounts.limit(0).write.saveAsTable(target)
 
-log_run(spark, "02_silver_financials", accounts.count(), started_at, details=batch)
+# MERGE rather than append: re-running a batch must not create duplicates
+accounts.createOrReplaceTempView("new_accounts")
+result = spark.sql(f"""
+    MERGE INTO {target} AS t
+    USING new_accounts AS s
+      ON  t.company_number = s.company_number
+      AND t.balance_sheet_date = s.balance_sheet_date
+    WHEN NOT MATCHED THEN INSERT *
+""")
+display(result)
+
+log_run(spark, "02_silver_financials", result.first()["num_inserted_rows"], started_at, details=batch)
