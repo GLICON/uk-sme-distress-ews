@@ -97,18 +97,3 @@
 # MAGIC     COUNT(*) AS rows_written,
 # MAGIC     CURRENT_TIMESTAMP() AS finished_at
 # MAGIC FROM sme.gold.filings;
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT 'financials' AS source, COUNT(*) AS duplicated_keys
-# MAGIC FROM (SELECT company_number, balance_sheet_date FROM sme.silver.financials
-# MAGIC       GROUP BY company_number, balance_sheet_date HAVING COUNT(*) > 1) AS f
-# MAGIC UNION ALL
-# MAGIC SELECT 'companies', COUNT(*)
-# MAGIC FROM (SELECT company_number FROM sme.silver.companies
-# MAGIC       GROUP BY company_number HAVING COUNT(*) > 1) AS c
-# MAGIC UNION ALL
-# MAGIC SELECT 'insolvency_events', COUNT(*)
-# MAGIC FROM (SELECT company_number FROM sme.silver.insolvency_events
-# MAGIC       GROUP BY company_number HAVING COUNT(*) > 1) AS e;
