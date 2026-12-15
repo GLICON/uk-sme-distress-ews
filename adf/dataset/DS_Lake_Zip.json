@@ -1,0 +1,31 @@
+{
+	"name": "DS_Lake_Zip",
+	"properties": {
+		"description": "A zip file in the lake, read so it can be unzipped.",
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Lake",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"folderPath": {
+				"type": "string"
+			},
+			"fileName": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "@dataset().fileName",
+				"folderPath": "@dataset().folderPath",
+				"fileSystem": "lake"
+			},
+			"compression": {
+				"type": "ZipDeflate"
+			}
+		}
+	}
+}
