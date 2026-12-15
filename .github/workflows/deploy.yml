@@ -1,0 +1,44 @@
+# Continuous deployment: when CI passes on main, update the production Git folder
+# in Databricks. Data Factory runs the notebooks from that folder, so production
+# only ever runs code that was reviewed, merged and tested.
+name: Deploy to Databricks
+
+on:
+  workflow_run:                 # runs after the CI workflow finishes on main
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:            # "Run workflow" button, e.g. after rotating the secret
+
+concurrency:
+  group: deploy-databricks      # one deploy at a time, never two pulls at once
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Update production Git folder
+    # only deploy when CI on main was green (or when started by hand)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: prod             # secrets live in the "prod" environment, only this job can read them
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+    steps:
+      - uses: databricks/setup-cli@main   # installs the Databricks CLI
+
+      # The secret is limited to the "workspace" scope (least privilege), but the CLI asks for every scope
+      # ("all-apis") by default, which Databricks would refuse. So ask for a short-lived token with just
+      # "workspace", and hide it from the logs.
+      - name: Get an access token (workspace scope only)
+        env:
+          CLIENT_ID: ${{ secrets.DATABRICKS_CLIENT_ID }}          # service principal sp-sme-deploy
+          CLIENT_SECRET: ${{ secrets.DATABRICKS_CLIENT_SECRET }}  # its OAuth secret
+        run: |
+          token=$(curl --fail --silent -X POST "$DATABRICKS_HOST/oidc/v1/token" \
+            -u "$CLIENT_ID:$CLIENT_SECRET" \
+            -d "grant_type=client_credentials&scope=workspace" | jq -r .access_token)
+          echo "::add-mask::$token"
+          echo "DATABRICKS_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Pull main into /Workspace/Shared/uk-sme-distress-ews
+        run: databricks repos update /Workspace/Shared/uk-sme-distress-ews --branch main
