@@ -1,5 +1,5 @@
 {
-	"name": "LS_ADLS_Lake",
+	"name": "DS_Lake_File",
 	"properties": {
 		"description": "A single file in the lake.",
 		"linkedServiceName": {
@@ -8,7 +8,8 @@
 		},
 		"parameters": {
 			"folderPath": {
-				"type": "string"
+				"type": "string",
+				"defaultValue": "Accounts_Bulk_Data-2026-12-09.zip"
 			},
 			"fileName": {
 				"type": "string"
@@ -19,8 +20,14 @@
 		"typeProperties": {
 			"location": {
 				"type": "AzureBlobFSLocation",
-				"fileName": "@dataset().fileName",
-				"folderPath": "@dataset().folderPath",
+				"fileName": {
+					"value": "@dataset().fileName",
+					"type": "Expression"
+				},
+				"folderPath": {
+					"value": "@dataset().folderPath",
+					"type": "Expression"
+				},
 				"fileSystem": "lake"
 			}
 		}
