@@ -1,0 +1,17 @@
+{
+	"name": "DS_HTTP_File",
+	"properties": {
+		"description": "A file on the Companies House download site.",
+		"linkedServiceName": {
+			"referenceName": "LS_HTTP_CompaniesHouse",
+			"type": "LinkedServiceReference"
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "HttpServerLocation"
+			}
+		}
+	}
+}
