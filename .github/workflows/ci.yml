@@ -1,5 +1,5 @@
 # Continuous Integration: runs on every push and pull request.
-# A green tick = code style OK, the tests pass.
+# A green tick = code style OK, Python + SQL tests pass, ADF JSON is consistent.
 name: CI
 
 on:
@@ -20,11 +20,16 @@ jobs:
           python-version: "3.11"
           cache: pip
 
+      - uses: actions/setup-java@v4        # local Spark (for the SQL tests) needs Java
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - name: Install dependencies
         run: pip install -r requirements.txt
 
       - name: Lint (ruff)
         run: ruff check .
 
-      - name: Tests
+      - name: Tests - parser, APIs, run log, SQL notebooks on local Spark, ADF JSON
         run: pytest -q
