@@ -1,0 +1,28 @@
+{
+	"name": "LS_ADLS_Lake",
+	"properties": {
+		"description": "A single file in the lake.",
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Lake",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"folderPath": {
+				"type": "string"
+			},
+			"fileName": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"fileName": "@dataset().fileName",
+				"folderPath": "@dataset().folderPath",
+				"fileSystem": "lake"
+			}
+		}
+	}
+}
