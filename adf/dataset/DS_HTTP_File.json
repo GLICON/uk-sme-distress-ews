@@ -6,11 +6,17 @@
 			"referenceName": "LS_HTTP_CompaniesHouse",
 			"type": "LinkedServiceReference"
 		},
+		"parameters": {
+			"relativeUrl": {
+				"type": "string"
+			}
+		},
 		"annotations": [],
 		"type": "Binary",
 		"typeProperties": {
 			"location": {
-				"type": "HttpServerLocation"
+				"type": "HttpServerLocation",
+				"relativeUrl": "@dataset().relativeUrl"
 			}
 		}
 	}

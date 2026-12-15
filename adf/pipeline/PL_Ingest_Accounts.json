@@ -65,7 +65,13 @@
 				"inputs": [
 					{
 						"referenceName": "DS_HTTP_File",
-						"type": "DatasetReference"
+						"type": "DatasetReference",
+						"parameters": {
+							"relativeUrl": {
+								"value": "@pipeline().parameters.zipPath",
+								"type": "Expression"
+							}
+						}
 					}
 				],
 				"outputs": [
