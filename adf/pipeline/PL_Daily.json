@@ -32,6 +32,7 @@
 			},
 			{
 				"name": "Gazette API to bronze",
+				"description": "Saves the last 7 days of Gazette insolvency notices to bronze.",
 				"type": "DatabricksNotebook",
 				"dependsOn": [
 					{
@@ -68,56 +69,122 @@
 				}
 			},
 			{
-				"name": "Notebook2",
+				"name": "Insolvency events to silver",
+				"description": "Keeps each company's first insolvency notice as its failure date.",
 				"type": "DatabricksNotebook",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Gazette API to bronze",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"retry": 1,
+					"retryIntervalInSeconds": 300,
 					"secureOutput": false,
 					"secureInput": false
 				},
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": {
+						"value": "@concat(pipeline().parameters.notebookRoot, '/03_silver_insolvency_events')",
+						"type": "Expression"
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "LS_AzureDatabricks",
+					"type": "LinkedServiceReference"
+				}
 			},
 			{
-				"name": "Notebook3",
+				"name": "Companies to silver",
+				"description": "Updates company details (type, sector, postcode area) for filing companies.",
 				"type": "DatabricksNotebook",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Insolvency events to silver",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"retry": 1,
+					"retryIntervalInSeconds": 300,
 					"secureOutput": false,
 					"secureInput": false
 				},
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": {
+						"value": "reload_company_data = false (typed straight in)",
+						"type": "Expression"
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "LS_AzureDatabricks",
+					"type": "LinkedServiceReference"
+				}
 			},
 			{
-				"name": "Jar1",
-				"type": "DatabricksSparkJar",
-				"dependsOn": [],
+				"name": "Build gold filings table",
+				"description": "Rebuilds sme.gold.filings with ratios and the 12-month outcome.",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "Companies to silver",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"retry": 1,
+					"retryIntervalInSeconds": 300,
 					"secureOutput": false,
 					"secureInput": false
 				},
-				"userProperties": []
+				"userProperties": [],
+				"linkedServiceName": {
+					"referenceName": "LS_AzureDatabricks",
+					"type": "LinkedServiceReference"
+				}
 			},
 			{
-				"name": "Notebook4",
+				"name": "Data quality checks",
+				"description": "Stops the pipeline if the gold table fails a data quality check.",
 				"type": "DatabricksNotebook",
-				"dependsOn": [],
+				"dependsOn": [
+					{
+						"activity": "Build gold filings table",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
 				"policy": {
 					"timeout": "0.12:00:00",
-					"retry": 0,
-					"retryIntervalInSeconds": 30,
+					"retry": 1,
+					"retryIntervalInSeconds": 300,
 					"secureOutput": false,
 					"secureInput": false
 				},
-				"userProperties": []
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": {
+						"value": "@concat(pipeline().parameters.notebookRoot, '/06_gold_data_quality')",
+						"type": "Expression"
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "LS_AzureDatabricks",
+					"type": "LinkedServiceReference"
+				}
 			}
 		],
 		"parameters": {
