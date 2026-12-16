@@ -121,8 +121,14 @@
 				"userProperties": [],
 				"typeProperties": {
 					"notebookPath": {
-						"value": "reload_company_data = false (typed straight in)",
+						"value": "@concat(pipeline().parameters.notebookRoot, '/04_silver_companies')",
 						"type": "Expression"
+					},
+					"baseParameters": {
+						"reload_company_data": {
+							"value": "false",
+							"type": "Expression"
+						}
 					}
 				},
 				"linkedServiceName": {
@@ -150,6 +156,12 @@
 					"secureInput": false
 				},
 				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": {
+						"value": "@concat(pipeline().parameters.notebookRoot, '/05_gold_filings')",
+						"type": "Expression"
+					}
+				},
 				"linkedServiceName": {
 					"referenceName": "LS_AzureDatabricks",
 					"type": "LinkedServiceReference"
