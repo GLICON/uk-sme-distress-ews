@@ -4,6 +4,7 @@ CATALOG = "sme"
 
 # bronze volume = the "landing" folder Data Factory downloads into
 LANDING = f"/Volumes/{CATALOG}/bronze/landing"
+ACCOUNTS_ZIPS_FOLDER = f"{LANDING}/accounts_zips"  # the zips as Data Factory downloads them
 ACCOUNTS_FOLDER = f"{LANDING}/accounts"          # one sub-folder per zip ("batch")
 COMPANY_DATA_FOLDER = f"{LANDING}/company_data"
 GAZETTE_FOLDER = f"{LANDING}/gazette"
