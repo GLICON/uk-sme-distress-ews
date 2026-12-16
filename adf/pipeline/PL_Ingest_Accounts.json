@@ -1,7 +1,7 @@
 {
 	"name": "PL_Ingest_Accounts",
 	"properties": {
-		"description": "Downloads one accounts zip, unzips it into the lake and runs notebook 02.",
+		"description": "Downloads one accounts zip into the lake, then runs notebook 02 to unzip and parse it.",
 		"activities": [
 			{
 				"name": "Set batch name",
@@ -86,79 +86,11 @@
 				]
 			},
 			{
-				"name": "Unzip accounts",
-				"type": "Copy",
-				"dependsOn": [
-					{
-						"activity": "Download accounts zip",
-						"dependencyConditions": [
-							"Succeeded"
-						]
-					}
-				],
-				"policy": {
-					"timeout": "0.12:00:00",
-					"retry": 1,
-					"retryIntervalInSeconds": 30,
-					"secureOutput": false,
-					"secureInput": false
-				},
-				"userProperties": [],
-				"typeProperties": {
-					"source": {
-						"type": "BinarySource",
-						"storeSettings": {
-							"type": "AzureBlobFSReadSettings",
-							"recursive": true
-						},
-						"formatSettings": {
-							"type": "BinaryReadSettings",
-							"compressionProperties": {
-								"type": "ZipDeflateReadSettings",
-								"preserveZipFileNameAsFolder": false
-							}
-						}
-					},
-					"sink": {
-						"type": "BinarySink",
-						"storeSettings": {
-							"type": "AzureBlobFSWriteSettings"
-						}
-					},
-					"enableStaging": false
-				},
-				"inputs": [
-					{
-						"referenceName": "DS_Lake_Zip",
-						"type": "DatasetReference",
-						"parameters": {
-							"folderPath": "landing/accounts_zips",
-							"fileName": {
-								"value": "@concat(variables('batch'), '.zip')",
-								"type": "Expression"
-							}
-						}
-					}
-				],
-				"outputs": [
-					{
-						"referenceName": "DS_Lake_Folder",
-						"type": "DatasetReference",
-						"parameters": {
-							"folderPath": {
-								"value": "@concat('landing/accounts/', variables('batch'))",
-								"type": "Expression"
-							}
-						}
-					}
-				]
-			},
-			{
 				"name": "Parse accounts to silver",
 				"type": "DatabricksNotebook",
 				"dependsOn": [
 					{
-						"activity": "Unzip accounts",
+						"activity": "Download accounts zip",
 						"dependencyConditions": [
 							"Succeeded"
 						]
@@ -193,7 +125,7 @@
 		"parameters": {
 			"zipPath": {
 				"type": "string",
-				"defaultValue": "Accounts_Bulk_Data-2026-12-14.zip"
+				"defaultValue": "Accounts_Bulk_Data-2026-12-09.zip"
 			},
 			"notebookRoot": {
 				"type": "string",
