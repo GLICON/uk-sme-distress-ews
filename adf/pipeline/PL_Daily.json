@@ -1,0 +1,46 @@
+{
+	"name": "PL_Daily",
+	"properties": {
+		"description": "Loads one day's accounts file, then updates Gazette notices, companies, gold tables and runs the data quality checks.",
+		"activities": [
+			{
+				"name": "Ingest_the_days_accounts",
+				"description": "Runs PL_Ingest_Accounts for the runDate file.",
+				"type": "ExecutePipeline",
+				"dependsOn": [],
+				"policy": {
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"pipeline": {
+						"referenceName": "PL_Ingest_Accounts",
+						"type": "PipelineReference"
+					},
+					"waitOnCompletion": true,
+					"parameters": {
+						"zipPath": {
+							"value": "@concat('Accounts_Bulk_Data-', pipeline().parameters.runDate, '.zip')",
+							"type": "Expression"
+						},
+						"notebookRoot": {
+							"value": "@pipeline().parameters.notebookRoot",
+							"type": "Expression"
+						}
+					}
+				}
+			}
+		],
+		"parameters": {
+			"runDate": {
+				"type": "string",
+				"defaultValue": "2026-12-15"
+			},
+			"notebookRoot": {
+				"type": "string",
+				"defaultValue": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+			}
+		},
+		"annotations": []
+	}
+}
