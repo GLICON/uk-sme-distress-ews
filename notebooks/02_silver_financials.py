@@ -2,8 +2,8 @@
 # MAGIC %md
 # MAGIC # Silver: accounts -> sme.silver.financials
 # MAGIC
-# MAGIC Parses one batch of iXBRL accounts files (already unzipped by Data Factory into
-# MAGIC `landing/accounts/<batch>/`) and merges them into the silver table.
+# MAGIC Unzips one batch (downloaded by Data Factory into `landing/accounts_zips/<batch>.zip`),
+# MAGIC parses its iXBRL accounts files and merges them into the silver table.
 
 # COMMAND ----------
 
@@ -17,10 +17,27 @@ assert batch, "batch is empty - Data Factory passes it in, or type it in when te
 
 # COMMAND ----------
 
+import os
+
+from sme.accounts_zip import extract_accounts
+from sme.config import ACCOUNTS_FOLDER, ACCOUNTS_ZIPS_FOLDER
+
+# Unzip here, not in Data Factory: the daily zip contains nested CIC zip packages,
+# which Data Factory's unzip can't open. Only the .html accounts files are kept.
+zip_path = f"{ACCOUNTS_ZIPS_FOLDER}/{batch}.zip"
+if os.path.exists(zip_path):
+    counts = extract_accounts(zip_path, f"{ACCOUNTS_FOLDER}/{batch}")
+    print(f"Unzipped {counts['extracted']:,} accounts files, skipped {counts['skipped']:,} other files")
+else:
+    # testing by hand: the files were uploaded straight into the batch folder
+    print(f"No zip at {zip_path} - parsing the files already in {ACCOUNTS_FOLDER}/{batch}")
+
+# COMMAND ----------
+
 from pyspark.sql import Window
 from pyspark.sql import functions as F
 
-from sme.config import ACCOUNTS_FOLDER, TABLES
+from sme.config import TABLES
 from sme.ixbrl import FINANCIALS_DDL, filing_date_from_batch, parse_accounts_file
 from sme.run_log import log_run, now
 
