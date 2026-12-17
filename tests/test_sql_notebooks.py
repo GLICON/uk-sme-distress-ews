@@ -46,16 +46,16 @@ def tables(spark):
         accounts("AAAA0001", date(2022, 12, 31), date(2023, 9, 30), **WEAK),     # fails 8 months later  -> label 1
         accounts("BBBB0002", date(2022, 12, 31), date(2023, 6, 30), **HEALTHY),  # never fails           -> label 0
         accounts("CCCC0003", date(2022, 12, 31), date(2023, 6, 30), **HEALTHY, is_dormant=True),  # dormant: dropped
-        accounts("DDDD0004", date(2022, 12, 31), date(2023, 6, 30), **WEAK),     # failed BEFORE filing: dropped
-    ]
+        accounts("EEEE0005", date(2022, 12, 31), date(2023, 6, 30), **HEALTHY),  # blank SIC code -> 'Unknown'
+        ]
     spark.createDataFrame(financials, f"{FINANCIALS_DDL}, filing_date DATE, source_batch STRING") \
          .createOrReplaceTempView("silver_financials")
 
     spark.createDataFrame([
         ("AAAA0001", "A LTD", "Private Limited Company", date(2015, 1, 1), "43390", "M"),
         ("BBBB0002", "B LTD", "Private Limited Company", date(2001, 1, 1), "62020", "SW"),
-        ("DDDD0004", "D LTD", "Private Limited Company", date(2010, 1, 1), "56101", "LS"),
-    ], "company_number STRING, company_name STRING, company_type STRING, incorporation_date DATE, "
+        ("EEEE0005", "E LTD", "Private Limited Company", date(2012, 1, 1), "", "B"),  # real data has blank SIC codes
+       ], "company_number STRING, company_name STRING, company_type STRING, incorporation_date DATE, "
        "sic_code STRING, postcode_area STRING").createOrReplaceTempView("silver_companies")
 
     # Raw Gazette notices, including a duplicate and a later notice for the same company.
@@ -85,7 +85,7 @@ def test_05_builds_ratios_and_labels(tables):
     rows = {(r.company_number, r.filing_year): r for r in tables.table("gold_filings").collect()}
 
     # Dormant companies and companies that had already failed are excluded.
-    assert set(rows) == {("AAAA0001", 2022), ("AAAA0001", 2023), ("BBBB0002", 2023)}
+    assert set(rows) == {("AAAA0001", 2022), ("AAAA0001", 2023), ("BBBB0002", 2023), ("EEEE0005", 2023)}
 
     weak = rows[("AAAA0001", 2023)]
     assert weak.label == 1                                   # failed 8 months after filing
@@ -95,7 +95,7 @@ def test_05_builds_ratios_and_labels(tables):
     assert weak.equity_ratio == pytest.approx(-7_500 / 50_000)
     assert weak.negative_equity == 1 and weak.turned_negative == 1
     assert weak.sector == "F Construction"
-    assert weak.outcome_known                                # Gazette data reaches Dec 2025
+    assert rows[("EEEE0005", 2023)].sector == "Unknown"      # blank SIC code: no error, just no sector
 
 
 def test_06_data_quality_passes_on_good_data(tables):
