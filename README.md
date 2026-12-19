@@ -40,3 +40,9 @@ Real problems I hit while building the pipeline, why they happened, how I fixed 
 - **Why:** Some companies file their accounts as a zip, so the daily zip has zips inside it.
 - **Fix:** Notebook 02 unzips with tested Python (`sme/accounts_zip.py`) that keeps the `.html` accounts files and skips nested zips.
 - **What I learned:** When a tool can't handle real data, move that step into code I can test.
+
+### 6. Use TRY_CAST so empty SIC codes don't stop the gold table
+- **Problem:** `PL_Daily` failed at notebook 05: `'' cannot be cast to "INT"`.
+- **Why:** Some companies have an empty SIC code, and Databricks (ANSI mode) errors on `CAST('' AS INT)`.
+- **Fix:** `TRY_CAST` returns NULL instead, so the company goes in sector 'Unknown'. Added a test company with an empty SIC code.
+- **What I learned:** Test data should include the messy cases real data has, like empty values.
