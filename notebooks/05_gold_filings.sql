@@ -138,7 +138,7 @@ CROSS JOIN gazette_coverage AS g
 LEFT JOIN sme.silver.companies AS c ON r.company_number = c.company_number
 LEFT JOIN sme.silver.insolvency_events AS e ON r.company_number = e.company_number
 LEFT JOIN sic_sections AS s
-    ON CAST(SUBSTR(c.sic_code, 1, 2) AS INT) BETWEEN s.first_division AND s.last_division
+    ON TRY_CAST(SUBSTR(c.sic_code, 1, 2) AS INT) BETWEEN s.first_division AND s.last_division
 
 WHERE
     -- Drop companies that were already insolvent before filing
@@ -171,3 +171,10 @@ SELECT
     COUNT(*) AS rows_written,
     CURRENT_TIMESTAMP() AS finished_at
 FROM sme.gold.filings;
+
+-- COMMAND ----------
+
+SELECT sector, COUNT(*) AS filings
+FROM sme.gold.filings
+GROUP BY sector
+ORDER BY filings DESC;
