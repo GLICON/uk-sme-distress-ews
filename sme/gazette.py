@@ -20,7 +20,7 @@ import json
 import re
 import time
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 
 import requests
 
@@ -36,6 +36,15 @@ COMPANY_NUMBER = re.compile(rf"\b{NUMBER}\b")
 # More reliable: a number straight after a label like "Company Number:" or "Registered No."
 LABEL = r"(?:company\s*(?:registration\s*)?(?:number|no\.?)|registered\s*(?:number|no\.?))"
 COMPANY_NUMBER_LABELLED = re.compile(rf"{LABEL}\W{{0,5}}{NUMBER}", re.IGNORECASE)
+
+
+def month_windows(start: date, end: date) -> Iterator[tuple[date, date]]:
+    """Split a long date range into calendar months, so each API query stays small."""
+    current = start
+    while current <= end:
+        next_month = (current.replace(day=1) + timedelta(days=32)).replace(day=1)
+        yield current, min(next_month - timedelta(days=1), end)
+        current = next_month
 
 
 def find_company_number(entry: dict) -> str | None:
@@ -90,10 +99,12 @@ def fetch_notices(start: date, end: date, pause_seconds: float = 1.0) -> Iterato
     session = requests.Session()
     session.headers["User-Agent"] = "uk-sme-distress-ews (github.com/GLICON/uk-sme-distress-ews)"
     page = 1
-    while True:
-        entries = fetch_page(session, start, end, page)
-        yield from failure_records(entries)
-        time.sleep(pause_seconds)
-        if len(entries) < PAGE_SIZE:   # a short page means it was the last one
-            break
-        page += 1
+    for window_start, window_end in month_windows(start, end):
+        page = 1
+        while True:
+            entries = fetch_page(session, window_start, window_end, page)
+            yield from failure_records(entries)
+            time.sleep(pause_seconds)
+            if len(entries) < PAGE_SIZE:   # a short page means it was the last one
+                break
+            page += 1
