@@ -171,10 +171,3 @@ SELECT
     COUNT(*) AS rows_written,
     CURRENT_TIMESTAMP() AS finished_at
 FROM sme.gold.filings;
-
--- COMMAND ----------
-
-SELECT sector, COUNT(*) AS filings
-FROM sme.gold.filings
-GROUP BY sector
-ORDER BY filings DESC;
