@@ -1,6 +1,8 @@
 """Tests for the Gazette API helpers, including the privacy rule (no people's names kept)."""
 
-from sme.gazette import failure_records, find_company_number, slim_record
+from datetime import date
+
+from sme.gazette import failure_records, find_company_number, month_windows, slim_record
 
 
 def test_company_number_found_next_to_its_label():
@@ -23,3 +25,15 @@ def test_only_failure_notices_are_kept():
     entries = [{"id": "1", "f:notice-code": "2441"},   # resolution for winding up: a failure
                {"id": "2", "f:notice-code": "2442"}]   # meeting of creditors: not a failure
     assert [r["notice_id"] for r in failure_records(entries)] == ["1"]
+
+
+def test_month_windows_split_on_calendar_months():
+    windows = list(month_windows(date(2024, 1, 15), date(2024, 3, 10)))
+    assert windows == [(date(2024, 1, 15), date(2024, 1, 31)),
+                       (date(2024, 2, 1), date(2024, 2, 29)),
+                       (date(2024, 3, 1), date(2024, 3, 10))]
+
+
+def test_a_short_range_is_one_window():
+    # the daily run asks for 7 days, which should stay a single query
+    assert list(month_windows(date(2026, 12, 8), date(2026, 12, 15))) == [(date(2026, 12, 8), date(2026, 12, 15))]
