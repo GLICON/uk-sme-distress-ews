@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"value": "adf-sme-distress-glicon"
+		},
+		"LS_ADLS_Lake_properties_typeProperties_url": {
+			"value": "https://smedistressglicon.dfs.core.windows.net/"
+		},
+		"LS_AzureDatabricks_properties_typeProperties_existingClusterId": {
+			"value": "1206-164007-t1ia9qll"
+		},
+		"LS_HTTP_CompaniesHouse_properties_typeProperties_url": {
+			"value": "https://download.companieshouse.gov.uk/"
+		},
+		"containerUri": {
+			"value": ""
+		},
+		"containerSasToken": {
+			"value": ""
+		}
+	}
+}

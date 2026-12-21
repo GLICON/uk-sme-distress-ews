@@ -1,0 +1,598 @@
+{
+	"$schema": "http://schema.management.azure.com/schemas/2015-01-01/deploymentTemplate.json#",
+	"contentVersion": "1.0.0.0",
+	"parameters": {
+		"factoryName": {
+			"type": "string",
+			"metadata": "Data Factory name",
+			"defaultValue": "adf-sme-distress-glicon"
+		},
+		"LS_ADLS_Lake_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://smedistressglicon.dfs.core.windows.net/"
+		},
+		"LS_AzureDatabricks_properties_typeProperties_existingClusterId": {
+			"type": "string",
+			"defaultValue": "1206-164007-t1ia9qll"
+		},
+		"LS_HTTP_CompaniesHouse_properties_typeProperties_url": {
+			"type": "string",
+			"defaultValue": "https://download.companieshouse.gov.uk/"
+		}
+	},
+	"variables": {
+		"factoryId": "[concat('Microsoft.DataFactory/factories/', parameters('factoryName'))]"
+	},
+	"resources": [
+		{
+			"name": "[concat(parameters('factoryName'), '/PL_Daily')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Loads one day's accounts file, then updates Gazette notices, companies, gold tables and runs the data quality checks.",
+				"activities": [
+					{
+						"name": "Ingest_the_days_accounts",
+						"description": "Runs PL_Ingest_Accounts for the runDate file.",
+						"type": "ExecutePipeline",
+						"dependsOn": [],
+						"policy": {
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"pipeline": {
+								"referenceName": "PL_Ingest_Accounts",
+								"type": "PipelineReference"
+							},
+							"waitOnCompletion": true,
+							"parameters": {
+								"zipPath": {
+									"value": "@concat('Accounts_Bulk_Data-', pipeline().parameters.runDate, '.zip')",
+									"type": "Expression"
+								},
+								"notebookRoot": {
+									"value": "@pipeline().parameters.notebookRoot",
+									"type": "Expression"
+								}
+							}
+						}
+					},
+					{
+						"name": "Gazette API to bronze",
+						"description": "Saves the last 7 days of Gazette insolvency notices to bronze.",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Ingest_the_days_accounts",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 300,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": {
+								"value": "@concat(pipeline().parameters.notebookRoot, '/01_bronze_gazette_api')",
+								"type": "Expression"
+							},
+							"baseParameters": {
+								"start_date": {
+									"value": "@formatDateTime(addDays(pipeline().parameters.runDate, -7), 'yyyy-MM-dd')",
+									"type": "Expression"
+								},
+								"end_date": {
+									"value": "@pipeline().parameters.runDate",
+									"type": "Expression"
+								}
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureDatabricks",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "Insolvency events to silver",
+						"description": "Keeps each company's first insolvency notice as its failure date.",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Gazette API to bronze",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 300,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": {
+								"value": "@concat(pipeline().parameters.notebookRoot, '/03_silver_insolvency_events')",
+								"type": "Expression"
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureDatabricks",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "Companies to silver",
+						"description": "Updates company details (type, sector, postcode area) for filing companies.",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Insolvency events to silver",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 300,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": {
+								"value": "@concat(pipeline().parameters.notebookRoot, '/04_silver_companies')",
+								"type": "Expression"
+							},
+							"baseParameters": {
+								"reload_company_data": {
+									"value": "false",
+									"type": "Expression"
+								}
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureDatabricks",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "Build gold filings table",
+						"description": "Rebuilds sme.gold.filings with ratios and the 12-month outcome.",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Companies to silver",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 300,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": {
+								"value": "@concat(pipeline().parameters.notebookRoot, '/05_gold_filings')",
+								"type": "Expression"
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureDatabricks",
+							"type": "LinkedServiceReference"
+						}
+					},
+					{
+						"name": "Data quality checks",
+						"description": "Stops the pipeline if the gold table fails a data quality check.",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Build gold filings table",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 300,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": {
+								"value": "@concat(pipeline().parameters.notebookRoot, '/06_gold_data_quality')",
+								"type": "Expression"
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureDatabricks",
+							"type": "LinkedServiceReference"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"runDate": {
+						"type": "string",
+						"defaultValue": "2026-12-15"
+					},
+					"notebookRoot": {
+						"type": "string",
+						"defaultValue": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/PL_Ingest_Accounts')]",
+				"[concat(variables('factoryId'), '/linkedServices/LS_AzureDatabricks')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/PL_Ingest_Accounts')]",
+			"type": "Microsoft.DataFactory/factories/pipelines",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Downloads one accounts zip into the lake, then runs notebook 02 to unzip and parse it.",
+				"activities": [
+					{
+						"name": "Set batch name",
+						"type": "SetVariable",
+						"dependsOn": [],
+						"policy": {
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"variableName": "batch",
+							"value": {
+								"value": "@replace(last(split(pipeline().parameters.zipPath, '/')), '.zip', '')",
+								"type": "Expression"
+							}
+						}
+					},
+					{
+						"name": "Download accounts zip",
+						"description": "Downloads one accounts zip from Companies House into the lake.",
+						"type": "Copy",
+						"dependsOn": [
+							{
+								"activity": "Set batch name",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 2,
+							"retryIntervalInSeconds": 120,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"source": {
+								"type": "BinarySource",
+								"storeSettings": {
+									"type": "HttpReadSettings",
+									"requestMethod": "GET"
+								},
+								"formatSettings": {
+									"type": "BinaryReadSettings"
+								}
+							},
+							"sink": {
+								"type": "BinarySink",
+								"storeSettings": {
+									"type": "AzureBlobFSWriteSettings"
+								}
+							},
+							"enableStaging": false
+						},
+						"inputs": [
+							{
+								"referenceName": "DS_HTTP_File",
+								"type": "DatasetReference",
+								"parameters": {
+									"relativeUrl": "@pipeline().parameters.zipPath"
+								}
+							}
+						],
+						"outputs": [
+							{
+								"referenceName": "DS_Lake_File",
+								"type": "DatasetReference",
+								"parameters": {
+									"folderPath": {
+										"value": "landing/accounts_zips",
+										"type": "Expression"
+									},
+									"fileName": {
+										"value": "@concat(variables('batch'), '.zip')",
+										"type": "Expression"
+									}
+								}
+							}
+						]
+					},
+					{
+						"name": "Parse accounts to silver",
+						"type": "DatabricksNotebook",
+						"dependsOn": [
+							{
+								"activity": "Download accounts zip",
+								"dependencyConditions": [
+									"Succeeded"
+								]
+							}
+						],
+						"policy": {
+							"timeout": "0.12:00:00",
+							"retry": 1,
+							"retryIntervalInSeconds": 300,
+							"secureOutput": false,
+							"secureInput": false
+						},
+						"userProperties": [],
+						"typeProperties": {
+							"notebookPath": {
+								"value": "@concat(pipeline().parameters.notebookRoot, '/02_silver_financials')",
+								"type": "Expression"
+							},
+							"baseParameters": {
+								"batch": {
+									"value": "@variables('batch')",
+									"type": "Expression"
+								}
+							}
+						},
+						"linkedServiceName": {
+							"referenceName": "LS_AzureDatabricks",
+							"type": "LinkedServiceReference"
+						}
+					}
+				],
+				"policy": {
+					"elapsedTimeMetric": {}
+				},
+				"parameters": {
+					"zipPath": {
+						"type": "string",
+						"defaultValue": "Accounts_Bulk_Data-2026-12-09.zip"
+					},
+					"notebookRoot": {
+						"type": "string",
+						"defaultValue": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+					}
+				},
+				"variables": {
+					"batch": {
+						"type": "String"
+					}
+				},
+				"annotations": []
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/datasets/DS_HTTP_File')]",
+				"[concat(variables('factoryId'), '/datasets/DS_Lake_File')]",
+				"[concat(variables('factoryId'), '/linkedServices/LS_AzureDatabricks')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DS_HTTP_File')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "A file on the Companies House download site.",
+				"linkedServiceName": {
+					"referenceName": "LS_HTTP_CompaniesHouse",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"relativeUrl": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "HttpServerLocation",
+						"relativeUrl": {
+							"value": "@dataset().relativeUrl",
+							"type": "Expression"
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/LS_HTTP_CompaniesHouse')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DS_Lake_File')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "A single file in the lake.",
+				"linkedServiceName": {
+					"referenceName": "LS_ADLS_Lake",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"folderPath": {
+						"type": "string",
+						"defaultValue": "Accounts_Bulk_Data-2026-12-09.zip"
+					},
+					"fileName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().fileName",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().folderPath",
+							"type": "Expression"
+						},
+						"fileSystem": "lake"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/LS_ADLS_Lake')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DS_Lake_Folder')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "A folder in the lake (where unzipped files go).",
+				"linkedServiceName": {
+					"referenceName": "LS_ADLS_Lake",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"folderPath": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"folderPath": {
+							"value": "@dataset().folderPath",
+							"type": "Expression"
+						},
+						"fileSystem": "lake"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/LS_ADLS_Lake')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/DS_Lake_Zip')]",
+			"type": "Microsoft.DataFactory/factories/datasets",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "A zip file in the lake, read so it can be unzipped.",
+				"linkedServiceName": {
+					"referenceName": "LS_ADLS_Lake",
+					"type": "LinkedServiceReference"
+				},
+				"parameters": {
+					"folderPath": {
+						"type": "string"
+					},
+					"fileName": {
+						"type": "string"
+					}
+				},
+				"annotations": [],
+				"type": "Binary",
+				"typeProperties": {
+					"location": {
+						"type": "AzureBlobFSLocation",
+						"fileName": {
+							"value": "@dataset().fileName",
+							"type": "Expression"
+						},
+						"folderPath": {
+							"value": "@dataset().folderPath",
+							"type": "Expression"
+						},
+						"fileSystem": "lake"
+					},
+					"compression": {
+						"type": "ZipDeflate"
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/linkedServices/LS_ADLS_Lake')]"
+			]
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/LS_ADLS_Lake')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Project data lake, accessed with managed identity.",
+				"annotations": [],
+				"type": "AzureBlobFS",
+				"typeProperties": {
+					"url": "[parameters('LS_ADLS_Lake_properties_typeProperties_url')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/LS_AzureDatabricks')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Databricks workspace that runs the notebooks on sme-cluster.",
+				"annotations": [],
+				"type": "AzureDatabricks",
+				"typeProperties": {
+					"domain": "https://adb-7405617678985197.17.azuredatabricks.net",
+					"authentication": "MSI",
+					"workspaceResourceId": "/subscriptions/e3ccd769-bde8-47ea-8b92-85620729b452/resourceGroups/rg-sme-distress/providers/Microsoft.Databricks/workspaces/dbw-sme-distress",
+					"existingClusterId": "[parameters('LS_AzureDatabricks_properties_typeProperties_existingClusterId')]"
+				}
+			},
+			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/LS_HTTP_CompaniesHouse')]",
+			"type": "Microsoft.DataFactory/factories/linkedServices",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Companies House download site, for the bulk data zips.",
+				"annotations": [],
+				"type": "HttpServer",
+				"typeProperties": {
+					"url": "[parameters('LS_HTTP_CompaniesHouse_properties_typeProperties_url')]",
+					"enableServerCertificateValidation": true,
+					"authenticationType": "Anonymous"
+				}
+			},
+			"dependsOn": []
+		}
+	]
+}
