@@ -1,0 +1,44 @@
+{
+	"name": "TR_Daily",
+	"properties": {
+		"description": "Runs PL_Daily on days Companies House publishes a daily accounts file (Tue–Sat). Files are only kept for 7 days",
+		"annotations": [],
+		"runtimeState": "Started",
+		"pipelines": [
+			{
+				"pipelineReference": {
+					"referenceName": "PL_Daily",
+					"type": "PipelineReference"
+				},
+				"parameters": {
+					"runDate": "@formatDateTime(trigger().scheduledTime, 'yyyy-MM-dd')",
+					"notebookRoot": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+				}
+			}
+		],
+		"type": "ScheduleTrigger",
+		"typeProperties": {
+			"recurrence": {
+				"frequency": "Week",
+				"interval": 1,
+				"startTime": "2026-12-22T23:00:00",
+				"timeZone": "GMT Standard Time",
+				"schedule": {
+					"minutes": [
+						0
+					],
+					"hours": [
+						23
+					],
+					"weekDays": [
+						"Tuesday",
+						"Wednesday",
+						"Thursday",
+						"Friday",
+						"Saturday"
+					]
+				}
+			}
+		}
+	}
+}
