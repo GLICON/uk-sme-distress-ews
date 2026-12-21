@@ -1,0 +1,48 @@
+{
+	"name": "PL_Backfill",
+	"properties": {
+		"description": "Loads a list of accounts files, then refreshes the Gazette notices, silver and gold tables once.",
+		"activities": [
+			{
+				"name": "Load each accounts file",
+				"description": "Loads each accounts file",
+				"type": "ForEach",
+				"dependsOn": [],
+				"userProperties": [],
+				"typeProperties": {
+					"items": {
+						"value": "@pipeline().parameters.zipPaths",
+						"type": "Expression"
+					},
+					"isSequential": true
+				}
+			}
+		],
+		"parameters": {
+			"zipPaths": {
+				"type": "array",
+				"defaultValue": [
+					"Accounts_Bulk_Data-2026-12-11.zip",
+					"Accounts_Bulk_Data-2026-12-12.zip",
+					"Accounts_Bulk_Data-2026-12-16.zip",
+					"Accounts_Bulk_Data-2026-12-17.zip",
+					"Accounts_Bulk_Data-2026-12-18.zip",
+					"Accounts_Bulk_Data-2026-12-19.zip"
+				]
+			},
+			"gazetteStart": {
+				"type": "string",
+				"defaultValue": "2025-01-01"
+			},
+			"gazetteEnd": {
+				"type": "string",
+				"defaultValue": "2026-12-21"
+			},
+			"notebookRoot": {
+				"type": "string",
+				"defaultValue": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+			}
+		},
+		"annotations": []
+	}
+}
