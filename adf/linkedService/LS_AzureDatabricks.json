@@ -1,0 +1,14 @@
+{
+	"name": "LS_AzureDatabricks",
+	"properties": {
+		"description": "Databricks workspace that runs the notebooks on sme-cluster.",
+		"annotations": [],
+		"type": "AzureDatabricks",
+		"typeProperties": {
+			"domain": "https://adb-7405617678985197.17.azuredatabricks.net",
+			"authentication": "MSI",
+			"workspaceResourceId": "/subscriptions/e3ccd769-bde8-47ea-8b92-85620729b452/resourceGroups/rg-sme-distress/providers/Microsoft.Databricks/workspaces/dbw-sme-distress",
+			"existingClusterId": "1206-164007-t1ia9qll"
+		}
+	}
+}

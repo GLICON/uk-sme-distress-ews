@@ -1,0 +1,24 @@
+{
+	"name": "DS_Lake_Folder",
+	"properties": {
+		"description": "A folder in the lake (where unzipped files go).",
+		"linkedServiceName": {
+			"referenceName": "LS_ADLS_Lake",
+			"type": "LinkedServiceReference"
+		},
+		"parameters": {
+			"folderPath": {
+				"type": "string"
+			}
+		},
+		"annotations": [],
+		"type": "Binary",
+		"typeProperties": {
+			"location": {
+				"type": "AzureBlobFSLocation",
+				"folderPath": "@dataset().folderPath",
+				"fileSystem": "lake"
+			}
+		}
+	}
+}

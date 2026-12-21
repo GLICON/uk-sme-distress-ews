@@ -1,0 +1,11 @@
+{
+	"name": "LS_ADLS_Lake",
+	"properties": {
+		"description": "Project data lake, accessed with managed identity.",
+		"annotations": [],
+		"type": "AzureBlobFS",
+		"typeProperties": {
+			"url": "https://smedistressglicon.dfs.core.windows.net/"
+		}
+	}
+}

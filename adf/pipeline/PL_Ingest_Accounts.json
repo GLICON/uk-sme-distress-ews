@@ -1,0 +1,142 @@
+{
+	"name": "PL_Ingest_Accounts",
+	"properties": {
+		"description": "Downloads one accounts zip into the lake, then runs notebook 02 to unzip and parse it.",
+		"activities": [
+			{
+				"name": "Set batch name",
+				"type": "SetVariable",
+				"dependsOn": [],
+				"policy": {
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"variableName": "batch",
+					"value": {
+						"value": "@replace(last(split(pipeline().parameters.zipPath, '/')), '.zip', '')",
+						"type": "Expression"
+					}
+				}
+			},
+			{
+				"name": "Download accounts zip",
+				"description": "Downloads one accounts zip from Companies House into the lake.",
+				"type": "Copy",
+				"dependsOn": [
+					{
+						"activity": "Set batch name",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 2,
+					"retryIntervalInSeconds": 120,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"source": {
+						"type": "BinarySource",
+						"storeSettings": {
+							"type": "HttpReadSettings",
+							"requestMethod": "GET"
+						},
+						"formatSettings": {
+							"type": "BinaryReadSettings"
+						}
+					},
+					"sink": {
+						"type": "BinarySink",
+						"storeSettings": {
+							"type": "AzureBlobFSWriteSettings"
+						}
+					},
+					"enableStaging": false
+				},
+				"inputs": [
+					{
+						"referenceName": "DS_HTTP_File",
+						"type": "DatasetReference",
+						"parameters": {
+							"relativeUrl": "@pipeline().parameters.zipPath"
+						}
+					}
+				],
+				"outputs": [
+					{
+						"referenceName": "DS_Lake_File",
+						"type": "DatasetReference",
+						"parameters": {
+							"folderPath": {
+								"value": "landing/accounts_zips",
+								"type": "Expression"
+							},
+							"fileName": {
+								"value": "@concat(variables('batch'), '.zip')",
+								"type": "Expression"
+							}
+						}
+					}
+				]
+			},
+			{
+				"name": "Parse accounts to silver",
+				"type": "DatabricksNotebook",
+				"dependsOn": [
+					{
+						"activity": "Download accounts zip",
+						"dependencyConditions": [
+							"Succeeded"
+						]
+					}
+				],
+				"policy": {
+					"timeout": "0.12:00:00",
+					"retry": 1,
+					"retryIntervalInSeconds": 300,
+					"secureOutput": false,
+					"secureInput": false
+				},
+				"userProperties": [],
+				"typeProperties": {
+					"notebookPath": {
+						"value": "@concat(pipeline().parameters.notebookRoot, '/02_silver_financials')",
+						"type": "Expression"
+					},
+					"baseParameters": {
+						"batch": {
+							"value": "@variables('batch')",
+							"type": "Expression"
+						}
+					}
+				},
+				"linkedServiceName": {
+					"referenceName": "LS_AzureDatabricks",
+					"type": "LinkedServiceReference"
+				}
+			}
+		],
+		"parameters": {
+			"zipPath": {
+				"type": "string",
+				"defaultValue": "Accounts_Bulk_Data-2026-12-09.zip"
+			},
+			"notebookRoot": {
+				"type": "string",
+				"defaultValue": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+			}
+		},
+		"variables": {
+			"batch": {
+				"type": "String"
+			}
+		},
+		"annotations": []
+	}
+}
