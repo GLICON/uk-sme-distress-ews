@@ -3,6 +3,7 @@
 from datetime import date
 
 from sme.gazette import failure_records, fetch_page, find_company_number, month_windows, slim_record
+from sme.gazette import failure_records, find_company_number, month_windows, slim_record
 
 
 def test_company_number_found_next_to_its_label():
