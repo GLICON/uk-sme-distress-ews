@@ -222,12 +222,8 @@
 			"zipPaths": {
 				"type": "array",
 				"defaultValue": [
-					"Accounts_Bulk_Data-2026-12-11.zip",
-					"Accounts_Bulk_Data-2026-12-12.zip",
-					"Accounts_Bulk_Data-2026-12-16.zip",
-					"Accounts_Bulk_Data-2026-12-17.zip",
-					"Accounts_Bulk_Data-2026-12-18.zip",
-					"Accounts_Bulk_Data-2026-12-19.zip"
+					"Accounts_Bulk_Data-2026-12-22.zip",
+					"Accounts_Bulk_Data-2026-12-23.zip"
 				]
 			},
 			"gazetteStart": {
