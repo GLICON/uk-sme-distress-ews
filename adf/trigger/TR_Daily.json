@@ -3,7 +3,7 @@
 	"properties": {
 		"description": "Runs PL_Daily on days Companies House publishes a daily accounts file (Tue–Sat). Files are only kept for 7 days",
 		"annotations": [],
-		"runtimeState": "Started",
+		"runtimeState": "Stopped",
 		"pipelines": [
 			{
 				"pipelineReference": {
