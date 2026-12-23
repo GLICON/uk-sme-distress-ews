@@ -46,3 +46,9 @@ Real problems I hit while building the pipeline, why they happened, how I fixed 
 - **Why:** Some companies have an empty SIC code, and Databricks (ANSI mode) errors on `CAST('' AS INT)`.
 - **Fix:** `TRY_CAST` returns NULL instead, so the company goes in sector 'Unknown'. Added a test company with an empty SIC code.
 - **What I learned:** Test data should include the messy cases real data has, like empty values.
+
+### 7. Read Gazette pages that contain raw control characters
+- **Problem:** The backfill failed in notebook 01 after about 29 minutes, every time: `JSONDecodeError: Invalid control character`.
+- **Why:** One Gazette notice contains a raw tab or line break, and Python's JSON reader is strict by default, so one bad page stopped the whole load.
+- **Fix:** Read each page with `json.loads(..., strict=False)`, which accepts those characters. Added a test with a tab inside a notice.
+- **What I learned:** Real API data isn't always valid to the letter. Retrying doesn't help when the same page fails each time, so read the error first.

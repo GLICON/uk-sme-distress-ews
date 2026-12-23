@@ -86,7 +86,8 @@ def fetch_page(session: requests.Session, start: date, end: date, page: int) -> 
     }
     response = session.get(FEED_URL, params=params, timeout=60)
     response.raise_for_status()
-    entries = response.json().get("entry", [])
+    # strict=False: some notices contain raw tabs or line breaks, which strict JSON rejects
+    entries = json.loads(response.text, strict=False).get("entry", [])
     return entries if isinstance(entries, list) else [entries]   # a single result comes back as a dict
 
 
