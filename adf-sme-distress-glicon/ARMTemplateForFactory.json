@@ -18,6 +18,14 @@
 		"LS_HTTP_CompaniesHouse_properties_typeProperties_url": {
 			"type": "string",
 			"defaultValue": "https://download.companieshouse.gov.uk/"
+		},
+		"TR_Daily_properties_PL_Daily_parameters_runDate": {
+			"type": "string",
+			"defaultValue": "@formatDateTime(trigger().scheduledTime, 'yyyy-MM-dd')"
+		},
+		"TR_Daily_properties_PL_Daily_parameters_notebookRoot": {
+			"type": "string",
+			"defaultValue": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
 		}
 	},
 	"variables": {
@@ -593,6 +601,55 @@
 				}
 			},
 			"dependsOn": []
+		},
+		{
+			"name": "[concat(parameters('factoryName'), '/TR_Daily')]",
+			"type": "Microsoft.DataFactory/factories/triggers",
+			"apiVersion": "2018-06-01",
+			"properties": {
+				"description": "Runs PL_Daily on days Companies House publishes a daily accounts file (Tue–Sat). Files are only kept for 7 days",
+				"annotations": [],
+				"runtimeState": "Stopped",
+				"pipelines": [
+					{
+						"pipelineReference": {
+							"referenceName": "PL_Daily",
+							"type": "PipelineReference"
+						},
+						"parameters": {
+							"runDate": "[parameters('TR_Daily_properties_PL_Daily_parameters_runDate')]",
+							"notebookRoot": "[parameters('TR_Daily_properties_PL_Daily_parameters_notebookRoot')]"
+						}
+					}
+				],
+				"type": "ScheduleTrigger",
+				"typeProperties": {
+					"recurrence": {
+						"frequency": "Week",
+						"interval": 1,
+						"startTime": "2026-12-22T23:00:00",
+						"timeZone": "GMT Standard Time",
+						"schedule": {
+							"minutes": [
+								0
+							],
+							"hours": [
+								23
+							],
+							"weekDays": [
+								"Tuesday",
+								"Wednesday",
+								"Thursday",
+								"Friday",
+								"Saturday"
+							]
+						}
+					}
+				}
+			},
+			"dependsOn": [
+				"[concat(variables('factoryId'), '/pipelines/PL_Daily')]"
+			]
 		}
 	]
 }

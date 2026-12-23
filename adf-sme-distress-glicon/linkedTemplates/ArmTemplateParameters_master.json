@@ -14,6 +14,12 @@
 		"LS_HTTP_CompaniesHouse_properties_typeProperties_url": {
 			"value": "https://download.companieshouse.gov.uk/"
 		},
+		"TR_Daily_properties_PL_Daily_parameters_runDate": {
+			"value": "@formatDateTime(trigger().scheduledTime, 'yyyy-MM-dd')"
+		},
+		"TR_Daily_properties_PL_Daily_parameters_notebookRoot": {
+			"value": "/Workspace/Shared/uk-sme-distress-ews/notebooks"
+		},
 		"containerUri": {
 			"value": ""
 		},
